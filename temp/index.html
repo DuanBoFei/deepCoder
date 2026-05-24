@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepCoder · 产品原型</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --fg: #111111;
+      --muted: #6b6b6b;
+      --border: #e5e5e5;
+      --accent: #2f6feb;
+      --accent-soft: color-mix(in oklab, #2f6feb 12%, transparent);
+      --font-display: "Inter", -apple-system, system-ui, sans-serif;
+      --font-body: "Inter", -apple-system, system-ui, sans-serif;
+      --font-mono: ui-monospace, "JetBrains Mono", Menlo, monospace;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: grid; place-items: center;
+      background: #f0f1f3;
+      font-family: var(--font-body);
+      color: var(--fg);
+    }
+    .launcher {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 32px;
+      padding: 48px;
+      max-width: 640px;
+    }
+    h1 { font-family: var(--font-display); font-size: 32px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+    h1 span { color: var(--accent); }
+    .cards {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      width: 100%;
+    }
+    @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+    .card {
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .card-icon {
+      width: 40px; height: 40px;
+      display: grid; place-items: center;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 20px;
+    }
+    .card h3 { margin: 0; font-size: 18px; font-weight: 600; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .meta-row {
+      display: flex; gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .tag {
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .footnote { font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="launcher">
+    <h1>Deep<span>Coder</span> · 产品原型</h1>
+    <div class="cards">
+      <a class="card" href="app.html">
+        <div class="card-icon">⌘</div>
+        <h3>IDE 原型</h3>
+        <p>四面板布局 · 文件树 + 对话 + Diff + 输入区 · 暗/亮主题 · 5 种交互状态</p>
+        <div class="meta-row">
+          <span class="tag">应用原型</span>
+          <span class="tag">高保真</span>
+        </div>
+      </a>
+      <a class="card" href="landing.html">
+        <div class="card-icon" style="background:color-mix(in oklab, #17a34a 12%, transparent); color:#17a34a;">◫</div>
+        <h3>落地页</h3>
+        <p>产品营销页面 · Hero + 功能亮点 + Plan/Act 流程图 · CTA</p>
+        <div class="meta-row">
+          <span class="tag">营销页面</span>
+          <span class="tag">响应式</span>
+        </div>
+      </a>
+    </div>
+    <p class="footnote">Neutral Modern · DeepAgents TS · DeepSeek V4 Pro · PRD v1.0</p>
+  </div>
+</body>
+</html>

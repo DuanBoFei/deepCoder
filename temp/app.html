@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepCoder — AI 编码代理</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+       DeepCoder IDE — dark-first, green-accent design system
+       Reference-matched: #080b12 canvas, #3dd68c accent, Linear-style polish
+       ═══════════════════════════════════════════════════════════════ */
+
+    /* ─── Light (Neutral Modern contract) ───────────────────────── */
+    :root, [data-theme="light"] {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-raised: #ffffff;
+      --surface-alt: #f5f5f5;
+      --fg: #111111;
+      --fg-2: #333333;
+      --muted: #6b6b6b;
+      --meta: #999999;
+      --border: #e5e5e5;
+      --border-soft: #f0f0f0;
+      --accent: #2f6feb;
+      --accent-hover: #2563db;
+      --accent-active: #1d4ed8;
+      --accent-soft: color-mix(in oklab, #2f6feb 10%, transparent);
+      --accent-glow: color-mix(in oklab, #2f6feb 14%, transparent);
+      --success: #17a34a;
+      --warn: #eab308;
+      --danger: #dc2626;
+      --fg-on-accent: #ffffff;
+
+      --font-display: "Inter", -apple-system, system-ui, sans-serif;
+      --font-body: "Inter", -apple-system, system-ui, sans-serif;
+      --font-mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, monospace;
+
+      --text-2xs: 10px;
+      --text-xs: 11px;
+      --text-sm: 13px;
+      --text-base: 14px;
+      --text-lg: 16px;
+      --text-xl: 20px;
+      --text-2xl: 24px;
+
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+
+      --filetree-width: 260px;
+      --topbar-height: 44px;
+
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      --motion-fast: 120ms;
+      --motion-base: 200ms;
+    }
+
+    /* ─── Dark (reference-matched IDE canvas) ───────────────────── */
+    [data-theme="dark"] {
+      --bg: #080b12;
+      --surface: #0d1117;
+      --surface-raised: #111820;
+      --surface-alt: #0a0e15;
+      --fg: #e6e8ec;
+      --fg-2: #c4c8d0;
+      --muted: #6e737d;
+      --meta: #4e525c;
+      --border: #1c2129;
+      --border-soft: #151a22;
+      --accent: #3dd68c;
+      --accent-hover: #5ce0a0;
+      --accent-active: #2bc076;
+      --accent-soft: color-mix(in oklab, #3dd68c 10%, transparent);
+      --accent-glow: color-mix(in oklab, #3dd68c 16%, transparent);
+      --success: #3dd68c;
+      --warn: #f0c040;
+      --danger: #f05050;
+      --fg-on-accent: #080b12;
+
+      /* Diff-specific tokens */
+      --diff-added-bg: color-mix(in oklab, #3dd68c 8%, transparent);
+      --diff-removed-bg: color-mix(in oklab, #f05050 8%, transparent);
+      --diff-header-bg: #0d1117;
+    }
+
+    /* ─── Reset & base ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    button { font: inherit; cursor: pointer; border: 0; background: none; }
+    input, textarea { font: inherit; }
+
+    /* scrollbar — subtle, Linear-style */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--meta); }
+
+    /* selection */
+    ::selection { background: var(--accent-soft); color: var(--fg); }
+
+    /* ─── IDE shell ─────────────────────────────────────────────── */
+    .ide {
+      display: grid;
+      grid-template-rows: var(--topbar-height) 1fr auto;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ─── Top bar ───────────────────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; gap: var(--space-4);
+      padding: 0 var(--space-4);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      -webkit-app-region: drag;
+      user-select: none;
+      position: relative;
+      z-index: 30;
+    }
+    .topbar-brand {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      display: flex; align-items: center; gap: 1px;
+    }
+    .topbar-brand mark {
+      background: none;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .topbar-spacer { flex: 1; }
+    .topbar-stat {
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      color: var(--muted);
+      display: flex; align-items: center; gap: 6px;
+      letter-spacing: 0.02em;
+    }
+    .topbar-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--accent-glow);
+      transition: background var(--motion-base) var(--ease-standard),
+                  box-shadow var(--motion-base) var(--ease-standard);
+    }
+    .topbar-dot.busy {
+      background: var(--warn);
+      box-shadow: 0 0 6px color-mix(in oklab, var(--warn), transparent 30%);
+      animation: pulse 1.4s ease infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .theme-toggle {
+      display: flex; align-items: center; gap: 2px;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      -webkit-app-region: no-drag;
+    }
+    .theme-toggle button {
+      width: 32px; height: 24px;
+      display: grid; place-items: center;
+      border-radius: var(--radius-xs);
+      color: var(--muted);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      transition: all var(--motion-fast) var(--ease-standard);
+    }
+    .theme-toggle button.active {
+      background: var(--surface-raised);
+      color: var(--fg);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    /* ─── Main area ─────────────────────────────────────────────── */
+    .ide-main {
+      display: grid;
+      grid-template-columns: var(--filetree-width) 1fr;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* ─── File tree ─────────────────────────────────────────────── */
+    .filetree {
+      background: var(--surface);
+      border-right: 1px solid var(--border-soft);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .filetree-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px var(--space-3);
+      font-size: var(--text-2xs);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .filetree-body {
+      flex: 1; overflow-y: auto;
+      padding: var(--space-1) 0;
+    }
+    .ft-item {
+      display: flex; align-items: center; gap: 7px;
+      padding: 4px var(--space-3);
+      padding-left: calc(var(--space-3) + var(--depth, 0) * 14px);
+      font-size: var(--text-sm);
+      color: var(--fg-2);
+      cursor: pointer;
+      transition: background var(--motion-fast) var(--ease-standard);
+      white-space: nowrap;
+      height: 30px;
+      border-left: 2px solid transparent;
+    }
+    .ft-item:hover {
+      background: var(--surface-alt);
+    }
+    .ft-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+    .ft-item.folder { font-weight: 500; color: var(--fg); }
+    .ft-icon {
+      width: 16px; text-align: center;
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: color var(--motion-fast) var(--ease-standard);
+    }
+    .ft-item.active .ft-icon { color: var(--accent); }
+    .ft-icon.folder-icon { color: var(--accent); }
+    .ft-name { overflow: hidden; text-overflow: ellipsis; }
+    .ft-item.modified .ft-name::after {
+      content: ' ·';
+      color: var(--warn);
+      font-weight: 700;
+    }
+
+    /* ─── Center panel (chat + diff) ────────────────────────────── */
+    .ide-center {
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    /* ─── Chat panel ────────────────────────────────────────────── */
+    .chat {
+      flex: 1; overflow-y: auto;
+      padding: var(--space-6);
+      display: flex; flex-direction: column;
+      gap: var(--space-6);
+      scroll-behavior: smooth;
+    }
+    .chat-empty {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      gap: var(--space-3);
+      padding: 0 var(--space-4);
+    }
+    .chat-empty-icon {
+      width: 56px; height: 56px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: var(--space-2);
+    }
+    .chat-empty h3 {
+      font-weight: 700;
+      font-size: var(--text-xl);
+      color: var(--fg);
+      margin: 0;
+      letter-spacing: -0.015em;
+    }
+    .chat-empty p {
+      max-width: 52ch;
+      font-size: var(--text-sm);
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+    .chat-empty .quick-actions {
+      display: flex; gap: var(--space-2);
+      margin-top: var(--space-2);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* message bubbles */
+    .msg {
+      display: flex; gap: var(--space-3);
+      max-width: 100%;
+      animation: msgIn 180ms var(--ease-standard);
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-avatar {
+      width: 28px; height: 28px; border-radius: var(--radius-sm);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .msg.user .msg-avatar {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-glow);
+    }
+    .msg.agent .msg-avatar {
+      background: var(--surface-alt);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .msg-body {
+      flex: 1; min-width: 0;
+      font-size: var(--text-sm);
+      line-height: 1.65;
+      color: var(--fg-2);
+    }
+    .msg-body p { margin: 0 0 var(--space-2); }
+    .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body strong { color: var(--fg); font-weight: 600; }
+    .msg-body pre {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      line-height: 1.55;
+      overflow-x: auto;
+      margin: var(--space-2) 0;
+      color: var(--fg-2);
+    }
+    .msg-body code {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .msg-body pre code { background: none; color: inherit; padding: 0; }
+
+    /* plan card */
+    .plan-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--space-4) var(--space-5);
+      margin: var(--space-3) 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .plan-card h4 {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      margin: 0 0 var(--space-3);
+      color: var(--fg);
+      letter-spacing: -0.01em;
+    }
+    .plan-card ol {
+      margin: 0 0 var(--space-4);
+      padding-left: 22px;
+      font-size: var(--text-sm);
+      color: var(--fg-2);
+      line-height: 1.7;
+    }
+    .plan-card ol li { margin-bottom: 6px; }
+    .plan-card ol li::marker { color: var(--accent); font-weight: 600; }
+    .plan-card ol li strong { color: var(--fg); }
+    .plan-card ol li code {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      background: var(--surface-alt);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .plan-meta {
+      font-size: var(--text-xs);
+      color: var(--muted);
+      margin-bottom: var(--space-3);
+    }
+    .plan-actions {
+      display: flex; gap: var(--space-2);
+      align-items: center;
+    }
+
+    /* tool call card */
+    .tool-call {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px var(--space-3);
+      margin: var(--space-2) 0;
+      display: flex; align-items: center; gap: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--fg-2);
+      animation: msgIn 150ms var(--ease-standard);
+    }
+    .tool-call .tool-icon {
+      width: 20px; height: 20px;
+      display: grid; place-items: center;
+      border-radius: var(--radius-xs);
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      flex-shrink: 0;
+    }
+    .tool-call.search .tool-icon {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tool-call.edit .tool-icon {
+      background: color-mix(in oklab, var(--warn), transparent 84%);
+      color: var(--warn);
+    }
+    .tool-call.done .tool-icon {
+      background: color-mix(in oklab, var(--success), transparent 84%);
+      color: var(--success);
+    }
+    .tool-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* streaming cursor */
+    .streaming-cursor {
+      display: inline-block;
+      width: 2px; height: 1em;
+      background: var(--accent);
+      margin-left: 1px;
+      vertical-align: text-bottom;
+      animation: blink 0.9s steps(1) infinite;
+    }
+    @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+    /* ─── Diff panel ────────────────────────────────────────────── */
+    .diff-panel {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      max-height: 45%;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transition: max-height 250ms var(--ease-standard);
+    }
+    .diff-panel.collapsed {
+      max-height: 0;
+      border-top: 0;
+      overflow: hidden;
+    }
+    .diff-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--space-2) var(--space-4);
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--diff-header-bg);
+      min-height: 40px;
+    }
+    .diff-file-tabs {
+      display: flex; gap: 2px;
+    }
+    .diff-file-tab {
+      padding: 4px 12px;
+      border-radius: var(--radius-xs);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--motion-fast) var(--ease-standard);
+    }
+    .diff-file-tab:hover { color: var(--fg); background: var(--surface-alt); }
+    .diff-file-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .diff-file-tab .changes { margin-left: 6px; font-size: var(--text-2xs); }
+    .diff-file-tab .added { color: var(--success); }
+    .diff-file-tab .removed { color: var(--danger); }
+    .diff-actions { display: flex; gap: var(--space-2); }
+
+    .diff-body {
+      flex: 1; overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      line-height: 1.65;
+      background: var(--bg);
+    }
+    .diff-line {
+      display: flex;
+      min-height: 24px;
+    }
+    .diff-line.added { background: var(--diff-added-bg); }
+    .diff-line.removed { background: var(--diff-removed-bg); }
+    .diff-line.header { background: var(--diff-header-bg); color: var(--muted); }
+    .diff-gutter {
+      width: 48px; flex-shrink: 0;
+      text-align: right; padding-right: 10px;
+      color: var(--meta);
+      user-select: none;
+      font-size: var(--text-2xs);
+    }
+    .diff-content {
+      flex: 1; padding-left: 10px;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--fg-2);
+    }
+    .diff-line.added .diff-gutter { color: var(--success); }
+    .diff-line.removed .diff-gutter { color: var(--danger); }
+    .diff-prefix {
+      display: inline-block; width: 14px;
+      text-align: center; user-select: none;
+      font-weight: 600;
+    }
+    .diff-line.added .diff-prefix { color: var(--success); }
+    .diff-line.removed .diff-prefix { color: var(--danger); }
+
+    /* ─── Input area ────────────────────────────────────────────── */
+    .input-area {
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: var(--space-2) var(--space-4);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      transition: opacity var(--motion-base) var(--ease-standard);
+    }
+    .input-area.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .input-mode-badge {
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill, 9999px);
+      background: var(--accent-soft);
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .input-field {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      resize: none;
+      outline: none;
+      transition: border-color var(--motion-fast) var(--ease-standard),
+                  box-shadow var(--motion-fast) var(--ease-standard);
+      line-height: 1.45;
+      max-height: 100px;
+      min-height: 32px;
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .input-field::placeholder { color: var(--meta); }
+
+    /* ─── Buttons ───────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      transition: all var(--motion-fast) var(--ease-standard);
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--fg-on-accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--fg-2);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: transparent;
+      padding-inline: 8px;
+    }
+    .btn-ghost:hover { color: var(--fg); background: var(--surface-alt); }
+    .btn-success {
+      background: var(--success);
+      color: var(--fg-on-accent);
+      border-color: var(--success);
+      font-weight: 600;
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+    .btn-danger:hover {
+      background: color-mix(in oklab, var(--danger), transparent 90%);
+    }
+    .btn-sm { padding: 4px 10px; font-size: var(--text-xs); }
+    .btn-icon {
+      width: 28px; height: 28px; padding: 0;
+      display: grid; place-items: center;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ─── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .ide-main { grid-template-columns: 1fr; }
+      .filetree { display: none; }
+      .filetree.open {
+        display: flex;
+        position: fixed; top: var(--topbar-height); left: 0; bottom: 0;
+        width: 280px; z-index: 20;
+        box-shadow: 8px 0 32px rgba(0,0,0,0.4);
+        border-right: 1px solid var(--border);
+      }
+      .chat { padding: var(--space-4); }
+      .input-area { padding: var(--space-2); }
+    }
+    @media (max-width: 520px) {
+      .topbar-stat { display: none; }
+      .diff-panel { max-height: 55%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="ide">
+  <!-- ═══════════════════ TOP BAR ═══════════════════ -->
+  <header class="topbar">
+    <span class="topbar-brand">Deep<mark>Coder</mark></span>
+    <span class="topbar-spacer"></span>
+    <span class="topbar-stat">
+      <span class="topbar-dot" id="status-dot"></span>
+      <span id="status-label">就绪</span>
+    </span>
+    <span class="topbar-stat" id="token-display">Token: 0 / 200K</span>
+    <div class="theme-toggle" id="theme-toggle">
+      <button data-theme="dark" class="active" title="暗色主题">暗</button>
+      <button data-theme="light" title="亮色主题">亮</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ MAIN ═══════════════════ -->
+  <div class="ide-main">
+    <!-- File tree -->
+    <aside class="filetree" id="filetree">
+      <div class="filetree-header">
+        <span>资源管理器</span>
+        <span style="font-size:10px;color:var(--meta);font-family:var(--font-mono)">deepcoder-app</span>
+      </div>
+      <div class="filetree-body" id="filetree-body"></div>
+    </aside>
+
+    <!-- Center: Chat + Diff -->
+    <div class="ide-center">
+      <section class="chat" id="chat-panel">
+        <div class="chat-empty" id="chat-empty">
+          <div class="chat-empty-icon">⌘</div>
+          <h3>DeepCoder</h3>
+          <p>描述你的编码任务，我将搜索代码库、生成计划，并在你审批后执行修改。<br/>所有文件写入和命令执行都需要你的确认。</p>
+          <div class="quick-actions">
+            <button class="btn btn-secondary btn-sm" onclick="fillPrompt('给 /api/users 路由加上分页功能，参数是 page 和 limit，默认 page=1 limit=20')">添加分页</button>
+            <button class="btn btn-secondary btn-sm" onclick="fillPrompt('重构 users.ts — 把查询逻辑拆到独立的 service 层')">重构模块</button>
+            <button class="btn btn-secondary btn-sm" onclick="fillPrompt('修复 app.ts 中未处理的 Promise rejection')">修复 Bug</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Diff panel -->
+      <div class="diff-panel collapsed" id="diff-panel">
+        <div class="diff-header">
+          <div class="diff-file-tabs" id="diff-tabs"></div>
+          <div class="diff-actions" id="diff-actions"></div>
+        </div>
+        <div class="diff-body" id="diff-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ INPUT ═══════════════════ -->
+  <div class="input-area" id="input-area">
+    <span class="input-mode-badge" id="mode-badge">Plan</span>
+    <textarea
+      class="input-field"
+      id="user-input"
+      placeholder="描述你的编码任务… (Enter 发送, Shift+Enter 换行)"
+      rows="1"
+    ></textarea>
+    <button class="btn btn-primary" id="send-btn" onclick="handleSend()">
+      发送
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+<script>
+  // ── State ──────────────────────────────────────────────────────────
+  const STATE = {
+    theme: 'dark',
+    agentState: 'idle', // idle | planning | plan-review | acting | diff-review
+    messages: [],
+    activeFile: null,
+    tokenUsed: 0,
+    currentPlan: null,
+    diffs: [], // { file, original, modified, accepted: null }
+  };
+
+  // ── File tree data ─────────────────────────────────────────────────
+  const FILE_TREE = [
+    { name: 'src', type: 'folder', expanded: true, children: [
+      { name: 'api', type: 'folder', expanded: true, children: [
+        { name: 'users.ts', type: 'file', modified: false },
+        { name: 'auth.ts', type: 'file', modified: false },
+        { name: 'middleware.ts', type: 'file', modified: false },
+      ]},
+      { name: 'services', type: 'folder', expanded: false, children: [
+        { name: 'user-service.ts', type: 'file', modified: false },
+      ]},
+      { name: 'components', type: 'folder', expanded: true, children: [
+        { name: 'Pagination.tsx', type: 'file', modified: false },
+        { name: 'DataTable.tsx', type: 'file', modified: false },
+      ]},
+      { name: 'app.ts', type: 'file', modified: false },
+      { name: 'config.ts', type: 'file', modified: false },
+    ]},
+    { name: 'tests', type: 'folder', expanded: false, children: [
+      { name: 'users.test.ts', type: 'file', modified: false },
+    ]},
+    { name: 'package.json', type: 'file', modified: false },
+    { name: 'tsconfig.json', type: 'file', modified: false },
+    { name: '.env', type: 'file', modified: false },
+    { name: '.gitignore', type: 'file', modified: false },
+    { name: 'README.md', type: 'file', modified: false },
+  ];
+
+  function renderFileTree(nodes, depth = 0, parentEl) {
+    nodes.forEach(node => {
+      const el = document.createElement('div');
+      el.className = 'ft-item' + (node.type === 'folder' ? ' folder' : '');
+      el.style.setProperty('--depth', depth);
+      const icon = node.type === 'folder'
+        ? (node.expanded ? '▾' : '▸')
+        : '▹';
+      const iconClass = node.type === 'folder' ? ' folder-icon' : '';
+      el.innerHTML = `<span class="ft-icon${iconClass}">${icon}</span><span class="ft-name">${node.name}</span>`;
+      if (node.modified) el.classList.add('modified');
+      el.addEventListener('click', () => {
+        if (node.type === 'folder') {
+          node.expanded = !node.expanded;
+          refreshFileTree();
+        } else {
+          document.querySelectorAll('.ft-item').forEach(i => i.classList.remove('active'));
+          el.classList.add('active');
+          STATE.activeFile = node.name;
+        }
+      });
+      parentEl.appendChild(el);
+      if (node.type === 'folder' && node.expanded && node.children) {
+        renderFileTree(node.children, depth + 1, parentEl);
+      }
+    });
+  }
+
+  function refreshFileTree() {
+    const body = document.getElementById('filetree-body');
+    body.innerHTML = '';
+    renderFileTree(FILE_TREE, 0, body);
+  }
+  refreshFileTree();
+
+  // ── Theme ──────────────────────────────────────────────────────────
+  document.getElementById('theme-toggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    STATE.theme = btn.dataset.theme;
+    document.documentElement.setAttribute('data-theme', STATE.theme);
+    document.querySelectorAll('.theme-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+
+  // ── Status helpers ─────────────────────────────────────────────────
+  function setStatus(state, label) {
+    STATE.agentState = state;
+    document.getElementById('status-label').textContent = label;
+    const dot = document.getElementById('status-dot');
+    dot.classList.toggle('busy', state !== 'idle');
+    document.getElementById('input-area').classList.toggle('disabled', state === 'planning' || state === 'acting');
+  }
+
+  function addMessage(role, html) {
+    const chat = document.getElementById('chat-panel');
+    const empty = document.getElementById('chat-empty');
+    if (empty) empty.remove();
+
+    const msg = document.createElement('div');
+    msg.className = `msg ${role}`;
+    const avatar = role === 'user' ? '你' : 'DC';
+    msg.innerHTML = `<div class="msg-avatar">${avatar}</div><div class="msg-body">${html}</div>`;
+    chat.appendChild(msg);
+    chat.scrollTop = chat.scrollHeight;
+    return msg;
+  }
+
+  function addToolCall(icon, label, type) {
+    const chat = document.getElementById('chat-panel');
+    const el = document.createElement('div');
+    el.className = `tool-call ${type}`;
+    el.innerHTML = `<div class="tool-icon">${icon}</div><span>${label}</span><span class="tool-spinner"></span>`;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+    return el;
+  }
+
+  function completeToolCall(el) {
+    el.classList.add('done');
+    const spinner = el.querySelector('.tool-spinner');
+    if (spinner) spinner.remove();
+    const icon = el.querySelector('.tool-icon');
+    icon.textContent = '✓';
+  }
+
+  // ── Diff rendering ─────────────────────────────────────────────────
+  function showDiffPanel() {
+    document.getElementById('diff-panel').classList.remove('collapsed');
+  }
+
+  function renderDiffTabs() {
+    const tabs = document.getElementById('diff-tabs');
+    tabs.innerHTML = STATE.diffs.map((d, i) => {
+      const lines = d.modified.split('\n').length - d.original.split('\n').length;
+      const added = Math.max(0, lines);
+      const removed = Math.max(0, -lines);
+      return `<button class="diff-file-tab${i === 0 ? ' active' : ''}" onclick="showDiff(${i})">
+        ${d.file}<span class="changes"><span class="added">+${added}</span> <span class="removed">−${removed}</span></span>
+      </button>`;
+    }).join('');
+
+    const actions = document.getElementById('diff-actions');
+    if (STATE.agentState === 'diff-review') {
+      actions.innerHTML = `
+        <button class="btn btn-success btn-sm" onclick="acceptAllDiffs()">全部接受</button>
+        <button class="btn btn-danger btn-sm" onclick="rejectAllDiffs()">全部拒绝</button>
+      `;
+    } else {
+      actions.innerHTML = '';
+    }
+  }
+
+  function showDiff(index) {
+    const d = STATE.diffs[index];
+    const body = document.getElementById('diff-body');
+    const oldLines = d.original.split('\n');
+    const newLines = d.modified.split('\n');
+    const maxLen = Math.max(oldLines.length, newLines.length);
+
+    let html = '';
+    let i = 0, j = 0;
+    while (i < maxLen || j < maxLen) {
+      const ol = i < oldLines.length ? oldLines[i] : null;
+      const nl = j < newLines.length ? newLines[j] : null;
+      if (ol === nl) {
+        if (ol !== null) {
+          html += `<div class="diff-line"><span class="diff-gutter">${i+1}</span><span class="diff-content"><span class="diff-prefix"> </span>${escHtml(ol)}</span></div>`;
+          i++; j++;
+        } else { break; }
+      } else {
+        if (ol !== null) {
+          html += `<div class="diff-line removed"><span class="diff-gutter">${i+1}</span><span class="diff-content"><span class="diff-prefix">−</span>${escHtml(ol)}</span></div>`;
+          i++;
+        }
+        if (nl !== null) {
+          html += `<div class="diff-line added"><span class="diff-gutter">${j+1}</span><span class="diff-content"><span class="diff-prefix">+</span>${escHtml(nl)}</span></div>`;
+          j++;
+        }
+      }
+    }
+    body.innerHTML = html;
+
+    document.querySelectorAll('.diff-file-tab').forEach((t, i) => t.classList.toggle('active', i === index));
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function acceptAllDiffs() {
+    STATE.diffs.forEach(d => d.accepted = true);
+    addMessage('agent', '<p><strong>全部 3 个文件</strong>已写入磁盘。</p><p style="color:var(--muted);">任务完成。你可以在文件树中查看变更文件。</p>');
+    document.getElementById('diff-panel').classList.add('collapsed');
+    STATE.diffs = [];
+    setStatus('idle', '就绪');
+    FILE_TREE[0].children[0].children[0].modified = true;
+    refreshFileTree();
+  }
+
+  function rejectAllDiffs() {
+    STATE.diffs.forEach(d => d.accepted = false);
+    addMessage('agent', '<p>已回滚所有变更。文件保持原样。需要我调整方案重新执行吗？</p>');
+    document.getElementById('diff-panel').classList.add('collapsed');
+    STATE.diffs = [];
+    setStatus('idle', '就绪');
+  }
+
+  // ── Prompt fill ────────────────────────────────────────────────────
+  window.fillPrompt = function(text) {
+    document.getElementById('user-input').value = text;
+    document.getElementById('user-input').focus();
+  };
+
+  // ── Main send handler ──────────────────────────────────────────────
+  window.handleSend = async function() {
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text || STATE.agentState === 'planning' || STATE.agentState === 'acting') return;
+    input.value = '';
+    input.style.height = 'auto';
+
+    addMessage('user', `<p>${escHtml(text)}</p>`);
+    updateTokenCount(120);
+
+    // ── State 1 → 2: Plan generation ──────────────────────────────
+    setStatus('planning', '正在分析…');
+    addMessage('agent', '<p><strong>Plan 模式</strong> — 正在搜索代码库并生成执行计划…</p>');
+
+    await sleep(600);
+    const s1 = addToolCall('rg', 'rg "users" --glob "*.ts"', 'search');
+    await sleep(900);
+    completeToolCall(s1);
+    updateTokenCount(420);
+
+    await sleep(300);
+    const s2 = addToolCall('→', 'read_file src/api/users.ts', 'search');
+    await sleep(800);
+    completeToolCall(s2);
+    updateTokenCount(680);
+
+    await sleep(300);
+    const s3 = addToolCall('→', 'read_file src/app.ts', 'search');
+    await sleep(700);
+    completeToolCall(s3);
+    updateTokenCount(920);
+
+    // ── State 3: Plan approval ───────────────────────────────────
+    await sleep(400);
+    const planHtml = `
+      <div class="plan-card" id="plan-card">
+        <h4>执行计划</h4>
+        <ol>
+          <li><strong>修改 <code>src/api/users.ts</code></strong> — 在路由 handler 中解析 <code>page</code> 和 <code>limit</code> 查询参数，默认 page=1 limit=20，验证参数合法性（page ≥ 1, 1 ≤ limit ≤ 100）</li>
+          <li><strong>修改 <code>src/services/user-service.ts</code></strong> — 给 <code>findAll()</code> 方法添加 <code>skip</code> / <code>limit</code> 参数，并更新数据库查询</li>
+          <li><strong>更新 <code>src/components/Pagination.tsx</code></strong> — 适配新的分页参数名</li>
+        </ol>
+        <p class="plan-meta">涉及 <strong>3 个文件</strong>，预估修改 <strong>~45 行</strong></p>
+        <div class="plan-actions">
+          <button class="btn btn-primary btn-sm" id="btn-approve">批准并执行</button>
+          <button class="btn btn-secondary btn-sm" id="btn-modify">修改计划</button>
+          <button class="btn btn-ghost btn-sm" id="btn-regenerate">重新生成</button>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:var(--text-xs);">等待审批… 所有文件写入和命令执行都需要你确认。</p>
+    `;
+    const planMsg = addMessage('agent', planHtml);
+    setStatus('plan-review', '等待审批');
+
+    document.getElementById('btn-approve').onclick = () => executePlan(planMsg);
+    document.getElementById('btn-modify').onclick = () => {
+      const card = document.getElementById('plan-card');
+      card.querySelector('ol').contentEditable = 'true';
+      card.querySelector('ol').focus();
+      card.querySelector('.plan-actions').innerHTML = `
+        <button class="btn btn-primary btn-sm" id="btn-modified-confirm">按修改后的计划执行</button>
+        <button class="btn btn-ghost btn-sm" id="btn-cancel-modify">取消</button>
+      `;
+      document.getElementById('btn-modified-confirm').onclick = () => executePlan(planMsg);
+      document.getElementById('btn-cancel-modify').onclick = () => {
+        card.querySelector('ol').contentEditable = 'false';
+        resetPlanButtons(card, planMsg);
+      };
+    };
+    document.getElementById('btn-regenerate').onclick = async () => {
+      setStatus('planning', '正在重新分析…');
+      planMsg.querySelector('.msg-body').innerHTML = '<p><strong>Plan 模式</strong> — 正在重新分析，生成新的执行计划…</p><p><span class="streaming-cursor"></span></p>';
+      await sleep(1500);
+      planMsg.querySelector('.msg-body').innerHTML = planHtml;
+      document.getElementById('btn-approve').onclick = () => executePlan(planMsg);
+      document.getElementById('btn-regenerate').onclick = handleSend;
+      setStatus('plan-review', '等待审批');
+    };
+  };
+
+  function resetPlanButtons(card, planMsg) {
+    card.querySelector('.plan-actions').innerHTML = `
+      <button class="btn btn-primary btn-sm" id="btn-approve">批准并执行</button>
+      <button class="btn btn-secondary btn-sm" id="btn-modify">修改计划</button>
+      <button class="btn btn-ghost btn-sm" id="btn-regenerate">重新生成</button>
+    `;
+    document.getElementById('btn-approve').onclick = () => executePlan(planMsg);
+    document.getElementById('btn-modify').onclick = () => {
+      card.querySelector('ol').contentEditable = 'true';
+      card.querySelector('ol').focus();
+      card.querySelector('.plan-actions').innerHTML = `
+        <button class="btn btn-primary btn-sm" id="btn-modified-confirm">按修改后的计划执行</button>
+        <button class="btn btn-ghost btn-sm" id="btn-cancel-modify">取消</button>
+      `;
+      document.getElementById('btn-modified-confirm').onclick = () => executePlan(planMsg);
+      document.getElementById('btn-cancel-modify').onclick = () => {
+        card.querySelector('ol').contentEditable = 'false';
+        resetPlanButtons(card, planMsg);
+      };
+    };
+    document.getElementById('btn-regenerate').onclick = () => {
+      setStatus('planning', '正在重新分析…');
+      planMsg.querySelector('.msg-body').innerHTML = '<p><strong>Plan 模式</strong> — 正在重新分析…</p>';
+      setTimeout(() => handleSend(), 1200);
+    };
+  }
+
+  // ── State 4: Act execution ─────────────────────────────────────
+  async function executePlan(planMsg) {
+    setStatus('acting', '正在执行…');
+    const card = document.getElementById('plan-card');
+    if (card) {
+      card.querySelector('.plan-actions').innerHTML = '<span style="color:var(--success);font-size:var(--text-xs);font-weight:600;">计划已批准 — 正在执行…</span>';
+    }
+
+    await sleep(500);
+    const t1 = addToolCall('✎', 'edit_file src/api/users.ts', 'edit');
+    await sleep(1200);
+    completeToolCall(t1);
+    updateTokenCount(1560);
+
+    await sleep(400);
+    const t2 = addToolCall('✎', 'edit_file src/services/user-service.ts', 'edit');
+    await sleep(1000);
+    completeToolCall(t2);
+    updateTokenCount(2100);
+
+    await sleep(400);
+    const t3 = addToolCall('✎', 'edit_file src/components/Pagination.tsx', 'edit');
+    await sleep(800);
+    completeToolCall(t3);
+    updateTokenCount(2680);
+
+    // ── State 5: Diff review ─────────────────────────────────────
+    await sleep(500);
+    setStatus('diff-review', '等待 Diff 审批');
+    addMessage('agent', '<p><strong>Act 模式完成</strong> — 3 个文件已修改，请在 Diff 面板中逐文件审阅。</p>');
+
+    STATE.diffs = [
+      {
+        file: 'src/api/users.ts',
+        original: `import { Router } from 'express';\nimport { findAll } from '../services/user-service';\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const users = await findAll();\n  res.json(users);\n});\n\nexport default router;`,
+        modified: `import { Router } from 'express';\nimport { findAll } from '../services/user-service';\n\nconst router = Router();\n\nrouter.get('/', async (req, res) => {\n  const page = Math.max(1, parseInt(req.query.page as string) || 1);\n  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));\n  const skip = (page - 1) * limit;\n  const { users, total } = await findAll({ skip, limit });\n  res.json({ data: users, page, limit, total, totalPages: Math.ceil(total / limit) });\n});\n\nexport default router;`,
+        accepted: null
+      },
+      {
+        file: 'src/services/user-service.ts',
+        original: `import { db } from '../config';\n\nexport async function findAll() {\n  const users = await db.users.findMany();\n  return users;\n}`,
+        modified: `import { db } from '../config';\n\ninterface FindAllOptions {\n  skip: number;\n  limit: number;\n}\n\nexport async function findAll(options?: FindAllOptions) {\n  const { skip = 0, limit = 20 } = options || {};\n  const [users, total] = await Promise.all([\n    db.users.findMany({ skip, take: limit }),\n    db.users.count(),\n  ]);\n  return { users, total };\n}`,
+        accepted: null
+      },
+      {
+        file: 'src/components/Pagination.tsx',
+        original: `export function Pagination({ current, onChange }: Props) {\n  return (\n    <nav>\n      <button onClick={() => onChange(current - 1)}>Prev</button>\n      <span>Page {current}</span>\n      <button onClick={() => onChange(current + 1)}>Next</button>\n    </nav>\n  );\n}`,
+        modified: `export function Pagination({ page, totalPages, onPageChange }: Props) {\n  return (\n    <nav className="pagination">\n      <button disabled={page <= 1} onClick={() => onPageChange(page - 1)}>上一页</button>\n      <span>第 {page} / {totalPages} 页</span>\n      <button disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>下一页</button>\n    </nav>\n  );\n}`,
+        accepted: null
+      },
+    ];
+
+    showDiffPanel();
+    renderDiffTabs();
+    showDiff(0);
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function updateTokenCount(used) {
+    STATE.tokenUsed = Math.max(STATE.tokenUsed, used);
+    document.getElementById('token-display').textContent =
+      `Token: ${(STATE.tokenUsed / 1000).toFixed(1)}K / 200K`;
+  }
+
+  // ── Input auto-resize ─────────────────────────────────────────────
+  const inputEl = document.getElementById('user-input');
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + 'px';
+  });
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  });
+
+  // ── Keyboard shortcuts ─────────────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      inputEl.focus();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+      e.preventDefault();
+      document.getElementById('filetree').classList.toggle('open');
+    }
+  });
+
+  // ── Init ───────────────────────────────────────────────────────────
+  setStatus('idle', '就绪');
+</script>
+</body>
+</html>
